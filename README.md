@@ -1,4 +1,3 @@
-Guarde el siguiente contenido en el archivo `README.md` ubicado en la raíz de su repositorio:
 
 ```markdown
 # Evaluación Comparativa de Modelos de Lenguaje Abiertos para la Detección de Discurso de Odio
