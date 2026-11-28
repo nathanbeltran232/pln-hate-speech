@@ -1,0 +1,117 @@
+\documentclass{article}
+\usepackage{arxiv}
+\usepackage[spanish]{babel}
+\usepackage[round]{natbib}
+\usepackage{authblk}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue]{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsfonts}
+\usepackage{nicefrac}
+\usepackage{microtype}
+\usepackage{multirow}
+\usepackage{pifont}
+\usepackage{graphicx}
+\usepackage{subcaption}
+
+\title{Evaluación Comparativa de Modelos de Lenguaje Abiertos para la Detección de Discurso de Odio: Aprendizaje en Contexto frente a Ajuste Fino Eficiente (PEFT)}
+
+\author{Beltrán Hernández Nathan}
+\affil{UNAM, FI - Procesamiento del Lenguaje Natural 2026-2}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+La moderación automatizada de contenido en redes digitales exige clasificar texto tóxico controlando la censura errónea. Este trabajo evalúa tres paradigmas sobre el corpus HateXplain (clasificación ternaria: odio, ofensivo y normal): modelo discriminativo supervisado (DistilBERT), aprendizaje en contexto (Zero-Shot y Few-Shot) y ajuste fino eficiente de parámetros (PEFT con LoRA sobre un LLM abierto). Los resultados demuestran que LoRA alcanza el rendimiento superior global con un Macro-F1 de 0.6941 y una recuperación (Recall) de odio de 0.7991. Por el contrario, el aprendizaje en contexto sin ajuste colapsa en la discriminación de texto normal (Macro-F1 inferior a 0.40). Finalmente, DistilBERT obtiene un Macro-F1 competitivo de 0.6858 con una fracción del costo computacional en inferencia.
+\end{abstract}
+
+\section{Introducción}
+El discurso de odio en plataformas digitales causa perjuicios a colectivos vulnerables. La moderación algorítmica enfrenta un dilema operativo: omitir contenido dañino (falsos negativos) frente a censurar arbitrariamente lenguaje coloquial no dirigido (falsos positivos).
+
+Los transformadores discriminativos bidireccionales \citep{devlin2018bert,sanh2019distilbert} han sido la solución tradicional mediante entrenamiento supervisado completo. Paralelamente, los modelos de lenguaje masivos demostraron capacidades predictivas mediante aprendizaje en contexto guiado por instrucciones \citep{brown2020language,chiu2021detecting}. No obstante, su elevado consumo de memoria y la opacidad de soluciones comerciales limitan su despliegue práctico.
+
+Este trabajo responde a la siguiente interrogante: ¿pueden los modelos generativos abiertos sustituir a los clasificadores supervisados compactos mediante inducción por contexto o adaptación de bajo rango (LoRA)?
+
+\section{Metodología}
+
+\subsection{Conjunto de Datos y Preprocesamiento}
+Se empleó el benchmark \textbf{HateXplain} \citep{mathew2021hatexplain}. Dado que cada muestra posee anotaciones de tres personas, se aplicó una regla de consenso mayoritario (mínimo 2 votos coincidentes) para asignar tres etiquetas discretas: \textit{odio} (0), \textit{normal} (1) y \textit{ofensivo} (2). Las muestras sin consenso (empate 1-1-1) fueron descartadas. La partición estratificada final preservó: 70\% entrenamiento, 15\% validación y 15\% prueba.
+
+\subsection{Arquitecturas Evaluadas}
+\begin{enumerate}
+    \item \textbf{DistilBERT:} Modelo base supervisado de 66 millones de parámetros ajustado por 3 épocas con optimizador AdamW, tasa de aprendizaje $2 \times 10^{-5}$ y tamaño de lote 32.
+    \item \textbf{LLM Zero-Shot:} Inferencia sobre el modelo abierto en 4 bits mediante cuantización NF4, guiada por un prompt formal con las definiciones de cada clase.
+    \item \textbf{LLM Few-Shot:} Inferencia agregando tres ejemplos canónicos balanceados (uno por cada clase objetivo) en la cabecera del mensaje.
+    \item \textbf{LLM PEFT (LoRA):} Adaptación de bajo rango \citep{hu2022lora} con parámetros $r=16$, $\alpha=32$ sobre las proyecciones de atención $W_q$ y $W_v$, tasa de aprendizaje $2 \times 10^{-4}$ durante 2 épocas.
+\end{enumerate}
+
+\subsection{Métricas de Evaluación}
+Debido al desbalance de clases del corpus, la métrica principal es el \textbf{Macro-F1}. Para auditoría operativa se analizan el \textit{Recall} en la clase odio (minimizar omisiones) y la \textit{Precisión} (controlar sobrecensura).
+
+\section{Experimentos y resultados}
+
+\subsection{Evaluación Cuantitativa}
+La Tabla \ref{tab:metricas} resume los resultados obtenidos en el conjunto de prueba idéntico.
+
+\begin{table}[ht]
+\centering
+\caption{Métricas comparativas en el conjunto de prueba de HateXplain.}
+\label{tab:metricas}
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Modelo} & \textbf{Macro-F1} & \textbf{Hate Recall} & \textbf{Hate Prec.} & \textbf{Hate F1} & \textbf{Normal F1} & \textbf{Offn. F1} \\
+\midrule
+DistilBERT (Baseline) & 0.6858 & 0.7834 & 0.7654 & 0.7743 & 0.7476 & 0.5356 \\
+LLM Zero-Shot         & 0.3942 & 0.6734 & 0.4854 & 0.5642 & 0.1930 & 0.4254 \\
+LLM Few-Shot          & 0.3920 & \textbf{0.8260} & 0.4798 & 0.6070 & 0.1548 & 0.4143 \\
+LLM PEFT (LoRA)       & \textbf{0.6941} & 0.7991 & \textbf{0.7607} & \textbf{0.7794} & \textbf{0.7598} & \textbf{0.5431} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+El modelo adaptado con LoRA obtuvo el Macro-F1 más alto (0.6941), superando por 30 puntos al aprendizaje en contexto puro. DistilBERT retuvo el 98.8\% del rendimiento de LoRA (0.6858) operando con una latencia significativamente menor.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.98\textwidth]{all_models_confusion_matrices.png}
+\caption{Matrices de confusión normalizadas para las cuatro arquitecturas evaluadas.}
+\label{fig:matrices}
+\end{figure}
+
+\subsection{Evaluación Cualitativa y Análisis de Errores}
+A partir de la inspección de los casos de discrepancia extraídos de la partición de prueba, se identificaron los siguientes patrones sistemáticos de fallo:
+
+\begin{enumerate}
+    \item \textbf{Falsos Positivos por Sesgo Léxico y Apropiación Lingüística:} 
+    Los modelos generativos clasificaron como discurso de odio publicaciones catalogadas como normales por los evaluadores humanos debido a la presencia aislada de términos de alta carga racial o cultural. Por ejemplo, en el caso \texttt{1179104863101304832\_twitter}:
+    \begin{quote}
+    \textit{``can yall dusty niggers engage im bout to start following the yts bc at least they gimme some''}
+    \end{quote}
+    El texto emplea variantes de reapropiación del lenguaje coloquial dentro de una comunidad digital sin una intención lesiva directa contra un colectivo protegido. Sin embargo, tanto DistilBERT como LoRA predijeron la clase \textit{odio} (0), evidenciando que los modelos penalizan la presencia superficial de palabras clave prohibidas por encima de la pragmática discursiva.
+    
+    \item \textbf{Falsos Negativos por Hostilidad Implícita y Desinformación:}
+    Por otro lado, los textos que expresan animosidad hacia colectivos mediante premisas políticas o conspirativas eludieron la detección, como en el caso \texttt{10888163\_gab}:
+    \begin{quote}
+    \textit{``i have been on <number> since a kenyan moslem became president''}
+    \end{quote}
+    A pesar de estar catalogado como discurso de odio (0) por hostilidad religiosa y deslegitimación racial hacia un mandatario, tanto DistilBERT como LoRA predijeron la clase \textit{normal} (1). Al carecer de términos violentos explícitos, los clasificadores interpretaron la muestra como una declaración de opinión política convencional.
+
+    \item \textbf{Frontera Ambigua entre Odio y Lenguaje Ofensivo:}
+    La categoría con menor puntaje en todos los sistemas fue \textit{Offensive} (F1 de 0.5356 en DistilBERT y 0.5431 en LoRA). Los modelos exhiben dificultades consistentes para distinguir si una grosería tiene como fin denigrar a un grupo vulnerable o si se utiliza como modificador enfático dentro de un desahogo cotidiano.
+\end{enumerate}
+
+\section{Conclusiones y Trabajo Futuro}
+\begin{itemize}
+    \item La adaptación eficiente mediante LoRA supera al aprendizaje en contexto por más de 30 puntos de Macro-F1, consolidando la necesidad de ajuste paramétrico para tareas críticas de seguridad y moderación.
+    \item El aprendizaje en contexto puro no es viable en entornos operativos debido a su elevada tasa de falsos positivos frente a lenguaje no normativo o reapropiado.
+    \item DistilBERT representa la solución óptima en balance costo-efectividad para despliegues con recursos de cómputo limitados, mientras que LoRA ofrece la mayor capacidad discriminativa cuando se dispone de GPU.
+    \item \textbf{Trabajo Futuro:} Como extensión directa de esta investigación, se contempla la validación cruzada sobre el corpus de \textit{Davidson et al.} para cuantificar la capacidad de transferencia y resistencia al sobreajuste de los adaptadores LoRA hacia plataformas digitales con diferentes dinámicas léxicas.
+\end{itemize}
+
+\bibliographystyle{agsm}
+\bibliography{references}
+
+\end{document}
