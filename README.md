@@ -119,20 +119,10 @@ Evaluación sobre la misma partición de prueba (15% del corpus HateXplain, 3 cl
 
 ---
 
-## Conclusiones Clave
+## Conclusiones
 
 1. **Superioridad de PEFT:** LoRA supera al aprendizaje en contexto puro por más de 30 puntos de Macro-F1, corrigiendo el colapso que sufre el LLM sin ajustar sobre texto normal.
 2. **Eficiencia de DistilBERT:** DistilBERT alcanza el 98.8% del rendimiento de LoRA con un costo de cómputo y latencia significativamente inferiores.
 3. **Análisis de Error:** La principal limitación de todos los sistemas radica en discriminar groserías impersonales (*offensive*) de ataques dirigidos a colectivos protegidos (*hate speech*).
 ```
-
----
-
-### Registro en Git
-
-Ejecute en PowerShell:
-
-```powershell
-git add README.md
-git commit -m "Actualizar README con instrucciones de reproduccion y tabla de resultados"
 ```
